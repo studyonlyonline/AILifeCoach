@@ -45,3 +45,11 @@ out/
 
 ### SQLite ###
 *.db
+
+### Java ###
+*.class
+*.log
+*.ctxt
+.mtj.tmp/
+hs_err_pid*
+replay_pid*
