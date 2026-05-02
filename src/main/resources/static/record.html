@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Record Thought — Life Manager</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
+                         Ubuntu, Cantarell, 'Helvetica Neue', sans-serif;
+            background: #f5f7fa;
+            color: #1a1a2e;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .container {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            padding: 2.5rem;
+            max-width: 540px;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #6b7280;
+            font-size: 0.95rem;
+            margin-bottom: 2rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+        }
+
+        button {
+            padding: 0.7rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s, opacity 0.2s, transform 0.1s;
+        }
+
+        button:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        #recordBtn {
+            background: #ef4444;
+            color: #fff;
+        }
+
+        #recordBtn:hover:not(:disabled) {
+            background: #dc2626;
+        }
+
+        #stopBtn {
+            background: #6b7280;
+            color: #fff;
+        }
+
+        #stopBtn:hover:not(:disabled) {
+            background: #4b5563;
+        }
+
+        #submitBtn {
+            background: #2563eb;
+            color: #fff;
+        }
+
+        #submitBtn:hover:not(:disabled) {
+            background: #1d4ed8;
+        }
+
+        /* Recording indicator */
+        .recording-indicator {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            color: #ef4444;
+            font-weight: 500;
+        }
+
+        .recording-indicator.active {
+            display: flex;
+        }
+
+        .recording-dot {
+            width: 12px;
+            height: 12px;
+            background: #ef4444;
+            border-radius: 50%;
+            animation: pulse 1.2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
+        }
+
+        /* Loading indicator */
+        .loading-indicator {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            color: #2563eb;
+            font-weight: 500;
+        }
+
+        .loading-indicator.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2.5px solid #dbeafe;
+            border-top-color: #2563eb;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Result area */
+        .result-area {
+            display: none;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 10px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .result-area.visible {
+            display: block;
+        }
+
+        .result-area .label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #15803d;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 0.5rem;
+        }
+
+        .result-area .text {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #1a1a2e;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        /* Error area */
+        .error-area {
+            display: none;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 10px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .error-area.visible {
+            display: block;
+        }
+
+        .error-area .label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #b91c1c;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 0.5rem;
+        }
+
+        .error-area .text {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #991b1b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Record Thought</h1>
+        <p class="subtitle">Record your thoughts and get them transcribed</p>
+
+        <div class="controls">
+            <button id="recordBtn" type="button">Record</button>
+            <button id="stopBtn" type="button" disabled>Stop</button>
+            <button id="submitBtn" type="button" disabled>Submit</button>
+        </div>
+
+        <div id="recordingIndicator" class="recording-indicator" aria-live="polite">
+            <span class="recording-dot" aria-hidden="true"></span>
+            <span>Recording…</span>
+        </div>
+
+        <div id="loadingIndicator" class="loading-indicator" aria-live="polite">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Transcribing…</span>
+        </div>
+
+        <div id="resultArea" class="result-area" aria-live="polite">
+            <div class="label">Transcription</div>
+            <div id="resultText" class="text"></div>
+        </div>
+
+        <div id="errorArea" class="error-area" aria-live="assertive">
+            <div class="label">Error</div>
+            <div id="errorText" class="text"></div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const recordBtn = document.getElementById('recordBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const submitBtn = document.getElementById('submitBtn');
+            const recordingIndicator = document.getElementById('recordingIndicator');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const resultArea = document.getElementById('resultArea');
+            const resultText = document.getElementById('resultText');
+            const errorArea = document.getElementById('errorArea');
+            const errorText = document.getElementById('errorText');
+
+            let mediaRecorder = null;
+            let audioChunks = [];
+            let audioBlob = null;
+            let stream = null;
+
+            function showRecordingIndicator(show) {
+                recordingIndicator.classList.toggle('active', show);
+            }
+
+            function showLoadingIndicator(show) {
+                loadingIndicator.classList.toggle('active', show);
+            }
+
+            function showResult(text) {
+                resultText.textContent = text;
+                resultArea.classList.add('visible');
+            }
+
+            function hideResult() {
+                resultArea.classList.remove('visible');
+                resultText.textContent = '';
+            }
+
+            function showError(message) {
+                errorText.textContent = message;
+                errorArea.classList.add('visible');
+            }
+
+            function hideError() {
+                errorArea.classList.remove('visible');
+                errorText.textContent = '';
+            }
+
+            function clearFeedback() {
+                hideResult();
+                hideError();
+            }
+
+            function setButtonStates(record, stop, submit) {
+                recordBtn.disabled = !record;
+                stopBtn.disabled = !stop;
+                submitBtn.disabled = !submit;
+            }
+
+            // Check for basic browser support
+            function checkBrowserSupport() {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    showError('Your browser does not support audio recording. Please use a modern browser.');
+                    setButtonStates(false, false, false);
+                    return false;
+                }
+                if (typeof MediaRecorder === 'undefined') {
+                    showError('Your browser does not support audio recording. Please use a modern browser.');
+                    setButtonStates(false, false, false);
+                    return false;
+                }
+                return true;
+            }
+
+            // Record button handler
+            recordBtn.addEventListener('click', async function () {
+                // Clear previous results and errors when starting a new recording
+                clearFeedback();
+                audioChunks = [];
+                audioBlob = null;
+
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                } catch (err) {
+                    showError('Microphone permission is required to record audio. Please allow access and try again.');
+                    return;
+                }
+
+                try {
+                    mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' });
+                } catch (err) {
+                    showError('Your browser does not support audio recording. Please use a modern browser.');
+                    stopStream();
+                    return;
+                }
+
+                mediaRecorder.ondataavailable = function (event) {
+                    if (event.data && event.data.size > 0) {
+                        audioChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = function () {
+                    audioBlob = new Blob(audioChunks, { type: 'audio/webm;codecs=opus' });
+                    stopStream();
+                    showRecordingIndicator(false);
+                    setButtonStates(true, false, true);
+                };
+
+                mediaRecorder.onerror = function () {
+                    showError('An error occurred during recording. Please try again.');
+                    showRecordingIndicator(false);
+                    stopStream();
+                    setButtonStates(true, false, false);
+                };
+
+                mediaRecorder.start();
+                showRecordingIndicator(true);
+                setButtonStates(false, true, false);
+            });
+
+            // Stop button handler
+            stopBtn.addEventListener('click', function () {
+                if (mediaRecorder && mediaRecorder.state === 'recording') {
+                    mediaRecorder.stop();
+                }
+            });
+
+            // Submit button handler
+            submitBtn.addEventListener('click', async function () {
+                if (!audioBlob) {
+                    showError('No recording available. Please record audio first.');
+                    return;
+                }
+
+                clearFeedback();
+                showLoadingIndicator(true);
+                setButtonStates(false, false, false);
+
+                try {
+                    const formData = new FormData();
+                    formData.append('file', audioBlob, 'recording.webm');
+
+                    const response = await fetch('/api/thoughts/record', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        showResult(data.transcription);
+                        if (data.warning) {
+                            showError(data.warning);
+                        }
+                    } else if (response.status === 413) {
+                        showError('The recording is too large. Please record a shorter clip.');
+                    } else {
+                        showError(data.error || 'An unexpected error occurred. Please try again.');
+                    }
+                } catch (err) {
+                    showError('Failed to upload audio. Please check your connection and try again.');
+                } finally {
+                    showLoadingIndicator(false);
+                    setButtonStates(true, false, true);
+                }
+            });
+
+            function stopStream() {
+                if (stream) {
+                    stream.getTracks().forEach(function (track) { track.stop(); });
+                    stream = null;
+                }
+            }
+
+            // Initial browser support check
+            checkBrowserSupport();
+        })();
+    </script>
+</body>
+</html>
