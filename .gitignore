@@ -43,6 +43,9 @@ out/
 ### Kiro ###
 .kiro/
 
+### jqwik ###
+.jqwik-database
+
 ### SQLite ###
 *.db
 

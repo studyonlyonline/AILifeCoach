@@ -28,7 +28,7 @@
             border-radius: 16px;
             box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
             padding: 2.5rem;
-            max-width: 540px;
+            max-width: 600px;
             width: 100%;
         }
 
@@ -216,6 +216,155 @@
             line-height: 1.5;
             color: #991b1b;
         }
+
+        /* Divider */
+        .divider {
+            border: none;
+            border-top: 1px solid #e5e7eb;
+            margin: 2rem 0;
+        }
+
+        /* Summary section */
+        .summary-section h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 0.25rem;
+        }
+
+        .summary-section .subtitle {
+            margin-bottom: 1.25rem;
+        }
+
+        .period-controls {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .period-btn {
+            background: #f3f4f6;
+            color: #374151;
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            border-radius: 6px;
+        }
+
+        .period-btn:hover:not(:disabled) {
+            background: #e5e7eb;
+        }
+
+        .period-btn.active {
+            background: #2563eb;
+            color: #fff;
+        }
+
+        .custom-range {
+            display: none;
+            gap: 0.5rem;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .custom-range.visible {
+            display: flex;
+        }
+
+        .custom-range label {
+            font-size: 0.85rem;
+            color: #6b7280;
+            font-weight: 500;
+        }
+
+        .custom-range input[type="date"] {
+            padding: 0.4rem 0.6rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-family: inherit;
+            color: #1a1a2e;
+        }
+
+        #summarizeBtn {
+            display: block;
+            margin: 0 auto 1.25rem;
+            background: #8b5cf6;
+            color: #fff;
+            padding: 0.6rem 1.5rem;
+        }
+
+        #summarizeBtn:hover:not(:disabled) {
+            background: #7c3aed;
+        }
+
+        /* Summary result */
+        .summary-result {
+            display: none;
+            background: #f5f3ff;
+            border: 1px solid #ddd6fe;
+            border-radius: 10px;
+            padding: 1.25rem;
+        }
+
+        .summary-result.visible {
+            display: block;
+        }
+
+        .summary-result .label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #6d28d9;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 0.75rem;
+        }
+
+        .category-group {
+            margin-bottom: 1rem;
+        }
+
+        .category-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .category-name {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #4c1d95;
+            margin-bottom: 0.35rem;
+        }
+
+        .category-points {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .category-points li {
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #1a1a2e;
+            padding: 0.2rem 0 0.2rem 1.1rem;
+            position: relative;
+        }
+
+        .category-points li::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: #8b5cf6;
+            font-weight: bold;
+        }
+
+        .summary-message {
+            font-size: 0.95rem;
+            color: #6b7280;
+            text-align: center;
+            font-style: italic;
+        }
     </style>
 </head>
 <body>
@@ -247,6 +396,44 @@
         <div id="errorArea" class="error-area" aria-live="assertive">
             <div class="label">Error</div>
             <div id="errorText" class="text"></div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="summary-section">
+            <h2>Thought Summary</h2>
+            <p class="subtitle">Get a categorized summary of your thoughts</p>
+
+            <div class="period-controls">
+                <button class="period-btn active" type="button" data-period="today">Today</button>
+                <button class="period-btn" type="button" data-period="this_week">This Week</button>
+                <button class="period-btn" type="button" data-period="this_month">This Month</button>
+                <button class="period-btn" type="button" data-period="custom">Custom Range</button>
+            </div>
+
+            <div id="customRange" class="custom-range">
+                <label for="startDate">From</label>
+                <input type="date" id="startDate">
+                <label for="endDate">To</label>
+                <input type="date" id="endDate">
+            </div>
+
+            <button id="summarizeBtn" type="button">Summarize</button>
+
+            <div id="summaryLoading" class="loading-indicator" aria-live="polite">
+                <span class="spinner" aria-hidden="true"></span>
+                <span>Summarizing…</span>
+            </div>
+
+            <div id="summaryResult" class="summary-result" aria-live="polite">
+                <div class="label">Summary</div>
+                <div id="summaryContent"></div>
+            </div>
+
+            <div id="summaryError" class="error-area" aria-live="assertive">
+                <div class="label">Error</div>
+                <div id="summaryErrorText" class="text"></div>
+            </div>
         </div>
     </div>
 
@@ -426,6 +613,113 @@
 
             // Initial browser support check
             checkBrowserSupport();
+
+            // --- Thought Summary ---
+            const periodBtns = document.querySelectorAll('.period-btn');
+            const customRange = document.getElementById('customRange');
+            const startDate = document.getElementById('startDate');
+            const endDate = document.getElementById('endDate');
+            const summarizeBtn = document.getElementById('summarizeBtn');
+            const summaryLoading = document.getElementById('summaryLoading');
+            const summaryResult = document.getElementById('summaryResult');
+            const summaryContent = document.getElementById('summaryContent');
+            const summaryError = document.getElementById('summaryError');
+            const summaryErrorText = document.getElementById('summaryErrorText');
+
+            let selectedPeriod = 'today';
+
+            periodBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    periodBtns.forEach(function (b) { b.classList.remove('active'); });
+                    btn.classList.add('active');
+                    selectedPeriod = btn.dataset.period;
+                    customRange.classList.toggle('visible', selectedPeriod === 'custom');
+                });
+            });
+
+            function showSummaryLoading(show) {
+                summaryLoading.classList.toggle('active', show);
+            }
+
+            function showSummaryResult(data) {
+                summaryContent.innerHTML = '';
+                summaryResult.classList.add('visible');
+                summaryError.classList.remove('visible');
+
+                if (data.message) {
+                    var msg = document.createElement('p');
+                    msg.className = 'summary-message';
+                    msg.textContent = data.message;
+                    summaryContent.appendChild(msg);
+                    return;
+                }
+
+                data.categories.forEach(function (group) {
+                    var div = document.createElement('div');
+                    div.className = 'category-group';
+
+                    var name = document.createElement('div');
+                    name.className = 'category-name';
+                    name.textContent = group.category;
+                    div.appendChild(name);
+
+                    var ul = document.createElement('ul');
+                    ul.className = 'category-points';
+                    group.points.forEach(function (point) {
+                        var li = document.createElement('li');
+                        li.textContent = point;
+                        ul.appendChild(li);
+                    });
+                    div.appendChild(ul);
+
+                    summaryContent.appendChild(div);
+                });
+            }
+
+            function showSummaryError(message) {
+                summaryErrorText.textContent = message;
+                summaryError.classList.add('visible');
+                summaryResult.classList.remove('visible');
+            }
+
+            function hideSummaryFeedback() {
+                summaryResult.classList.remove('visible');
+                summaryError.classList.remove('visible');
+            }
+
+            summarizeBtn.addEventListener('click', async function () {
+                hideSummaryFeedback();
+
+                var url = '/api/thoughts/summary';
+                if (selectedPeriod === 'custom') {
+                    if (!startDate.value || !endDate.value) {
+                        showSummaryError('Please select both a start and end date.');
+                        return;
+                    }
+                    url += '?start=' + startDate.value + '&end=' + endDate.value;
+                } else {
+                    url += '?period=' + selectedPeriod;
+                }
+
+                showSummaryLoading(true);
+                summarizeBtn.disabled = true;
+
+                try {
+                    var response = await fetch(url);
+                    var data = await response.json();
+
+                    if (response.ok) {
+                        showSummaryResult(data);
+                    } else {
+                        showSummaryError(data.error || 'An unexpected error occurred.');
+                    }
+                } catch (err) {
+                    showSummaryError('Failed to fetch summary. Please check your connection and try again.');
+                } finally {
+                    showSummaryLoading(false);
+                    summarizeBtn.disabled = false;
+                }
+            });
         })();
     </script>
 </body>

@@ -8,7 +8,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
-import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 
 /**
@@ -34,8 +33,7 @@ public class ThoughtEntity {
     @Column
     private String category;
 
-    @Lob
-    @Column
+    @Column(columnDefinition = "BLOB")
     private byte[] embedding;
 
     @Column(columnDefinition = "TEXT")

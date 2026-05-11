@@ -27,4 +27,14 @@ public class ThoughtService implements SaveThoughtPort {
         logger.info("Thought saved with id: {}", saved.getId());
         return saved;
     }
+
+    @Override
+    public Thought save(String content, LocalDateTime createdAt) {
+        Thought thought = new Thought();
+        thought.setContent(content);
+        thought.setCreatedAt(createdAt);
+        Thought saved = persistencePort.save(thought);
+        logger.info("Thought saved with id: {}", saved.getId());
+        return saved;
+    }
 }
