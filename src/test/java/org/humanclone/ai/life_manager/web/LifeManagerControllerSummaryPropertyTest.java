@@ -207,5 +207,10 @@ class LifeManagerControllerSummaryPropertyTest {
         public List<Thought> findByCreatedAtBetween(LocalDateTime start, LocalDateTime end) {
             return List.of();
         }
+
+        @Override
+        public List<Thought> findThoughtsAfter(long cursor, int batchSize) {
+            return List.of();
+        }
     }
 }

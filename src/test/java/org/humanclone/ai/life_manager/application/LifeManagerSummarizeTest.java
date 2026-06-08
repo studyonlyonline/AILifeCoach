@@ -103,6 +103,11 @@ class LifeManagerSummarizeTest {
             this.lastEnd = end;
             return thoughts;
         }
+
+        @Override
+        public List<Thought> findThoughtsAfter(long cursor, int batchSize) {
+            return List.of();
+        }
     }
 
     private static class StubSummarizeThoughtsPort implements SummarizeThoughtsPort {

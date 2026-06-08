@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.humanclone.ai.life_manager.thought.domain.Thought;
 import org.humanclone.ai.life_manager.thought.domain.ThoughtPersistencePort;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 /**
@@ -30,6 +31,15 @@ public class ThoughtRepositoryAdapter implements ThoughtPersistencePort {
     @Override
     public List<Thought> findByCreatedAtBetween(LocalDateTime start, LocalDateTime end) {
         return jpaRepository.findByCreatedAtBetweenOrderByCreatedAtAsc(start, end)
+            .stream()
+            .map(this::toDomain)
+            .toList();
+    }
+
+    @Override
+    public List<Thought> findThoughtsAfter(long cursor, int batchSize) {
+        return jpaRepository
+            .findByIdGreaterThanOrderByIdAsc(cursor, PageRequest.of(0, batchSize))
             .stream()
             .map(this::toDomain)
             .toList();

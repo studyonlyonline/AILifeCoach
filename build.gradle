@@ -20,23 +20,28 @@ repositories {
 
 ext {
 	set('springAiVersion', "2.0.0-M5")
+	set('testcontainersVersion', "1.20.4")
 }
 
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.ai:spring-ai-starter-model-ollama'
+	implementation 'org.springframework.ai:spring-ai-starter-vector-store-chroma'
 	implementation 'org.springframework.ai:spring-ai-starter-model-openai'
 	runtimeOnly 'org.xerial:sqlite-jdbc:3.49.1.0'
 	runtimeOnly 'org.hibernate.orm:hibernate-community-dialects'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testImplementation 'net.jqwik:jqwik:1.9.2'
+	testImplementation 'org.testcontainers:junit-jupiter'
+	testImplementation 'org.testcontainers:chromadb'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 dependencyManagement {
 	imports {
 		mavenBom "org.springframework.ai:spring-ai-bom:${springAiVersion}"
+		mavenBom "org.testcontainers:testcontainers-bom:${testcontainersVersion}"
 	}
 }
 
